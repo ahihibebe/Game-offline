@@ -23,12 +23,21 @@ jobs:
         with:
           gradle-version: 8.9
 
-      - name: Tìm thư mục project
+      - name: Tìm thư mục project (tự giải nén zip nếu cần)
         id: proj
         run: |
-          F=$(find . -name settings.gradle.kts -not -path './.git/*' | head -n 1)
+          find_proj() { find . -name settings.gradle.kts -not -path './.git/*' -not -path './_unzipped/*' | head -n 1; }
+          F=$(find_proj)
           if [ -z "$F" ]; then
-            echo "Không tìm thấy settings.gradle.kts trong repo. Cấu trúc hiện có:"
+            for z in $(find . -maxdepth 2 -name '*.zip' -not -path './.git/*'); do
+              echo "Giải nén $z"
+              mkdir -p _unzipped
+              unzip -q -o "$z" -d _unzipped
+            done
+            F=$(find ./_unzipped -name settings.gradle.kts 2>/dev/null | head -n 1)
+          fi
+          if [ -z "$F" ]; then
+            echo "Không tìm thấy settings.gradle.kts. Cấu trúc hiện có:"
             find . -maxdepth 3 -not -path './.git/*' | head -60
             exit 1
           fi
